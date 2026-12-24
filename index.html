@@ -362,8 +362,6 @@
   </div>
 
   <script src="https://unpkg.com/html5-qrcode"></script>
-  <audio id="audioBerhasil" src="https://www.dropbox.com/scl/fi/mildnqopnv50gfshj6h21/Terimakasih-Absen-Be-1.m4a?rlkey=uvozbw3eflfnvdgiqi0run8qf&raw=1" preload="auto"></audio>
-  <audio id="audioGagal" src="https://www.dropbox.com/scl/fi/abtu1bjdbhb6jz5ooccic/Maaf-Kamu-sudah-Abse-1.m4a?rlkey=gwbakvdfop0qz6sc70vethog3&raw=1" preload="auto"></audio>
 
   <script>
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwuT9M10_LdHxmJ_3sxKy719NGw2cWW-7mwIm5ewZWtug-v1e2AyackI_vrUX0zfuJt9A/exec";
@@ -404,37 +402,48 @@
         .trim();
     }
 
-    // Putar audio Dropbox dulu, lalu sebut nama siswa
-    function putarAudioLaluSebutNama(audioEl, namaSiswa) {
-      const namaBicara = formatNamaBicara(namaSiswa);
+    // Pilih suara laki-laki id-ID jika ada; jika tidak ada pakai suara id-ID yang ada dengan nada lebih rendah
+    function pilihSuaraIndonesia() {
+      if (!('speechSynthesis' in window)) return { voice: null, isMale: false };
+      const voices = window.speechSynthesis.getVoices() || [];
+      const idVoices = voices.filter(v => v.lang && v.lang.toLowerCase().includes("id"));
 
-      const ucapkanNama = () => {
-        if (!namaBicara || !('speechSynthesis' in window)) return;
-        try {
-          window.speechSynthesis.cancel();
-          const utterance = new SpeechSynthesisUtterance(namaBicara);
-          utterance.lang = "id-ID";
-          utterance.rate = 0.95;
-          utterance.pitch = 1;
-          window.speechSynthesis.speak(utterance);
-        } catch (e) {}
-      };
+      const polaLaki = /male|pria|laki|cowok|ardi|andika|brian|david|rudi|budi/i;
+      const maleVoice = idVoices.find(v => polaLaki.test(v.name));
 
-      if (!audioEl) {
-        ucapkanNama();
-        return;
+      if (maleVoice) {
+        return { voice: maleVoice, isMale: true };
       }
+      if (idVoices.length > 0) {
+        return { voice: idVoices[0], isMale: false };
+      }
+      return { voice: null, isMale: false };
+    }
 
-      audioEl.pause();
-      audioEl.currentTime = 0;
-      audioEl.onended = () => {
-        setTimeout(ucapkanNama, 150);
+    function ucapkanTeks(teks) {
+      if (!teks || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(teks);
+        utterance.lang = "id-ID";
+        utterance.rate = 0.95;
+
+        const pilihan = pilihSuaraIndonesia();
+        if (pilihan.voice) {
+          utterance.voice = pilihan.voice;
+        }
+        // Jika suara bawaan bukan laki-laki, turunkan nada agar terdengar lebih berat
+        utterance.pitch = pilihan.isMale ? 1.0 : 0.78;
+
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {}
+    }
+
+    // Pancing daftar suara agar langsung terload di HP
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.getVoices();
       };
-
-      audioEl.play().catch(() => {
-        // Jika audio Dropbox gagal diputar, tetap sebut nama
-        ucapkanNama();
-      });
     }
 
     function tampilkanPopupScan(nisn, pesan, isBerhasil) {
@@ -500,13 +509,6 @@
       hapusTeksSelectCamera();
     });
 
-    document.body.addEventListener('click', function() {
-      const audioBerhasil = document.getElementById('audioBerhasil');
-      const audioGagal = document.getElementById('audioGagal');
-      if (audioBerhasil) audioBerhasil.load();
-      if (audioGagal) audioGagal.load();
-    }, { once: true });
-
     let scanner = null;
     let isProcessingScan = false;
 
@@ -521,7 +523,7 @@
       const statusDiv = document.getElementById('status');
       const nisnBersih = String(decodedText).trim();
       const dataSiswa = cacheSiswa[nisnBersih];
-      const namaSiswa = dataSiswa && dataSiswa.nama ? dataSiswa.nama : "";
+      const namaBicara = dataSiswa && dataSiswa.nama ? formatNamaBicara(dataSiswa.nama) : "";
 
       statusDiv.innerHTML = "Sedang Memproses: " + decodedText + "...";
       statusDiv.style.background = "#fff3cd";
@@ -541,13 +543,13 @@
         if (isBerhasil) {
           statusDiv.style.background = "#d4edda";
           statusDiv.style.color = "#155724";
-          const audioBerhasil = document.getElementById('audioBerhasil');
-          putarAudioLaluSebutNama(audioBerhasil, namaSiswa);
+          const kalimat = namaBicara ? (namaBicara + " Berhasil Absen") : "Berhasil Absen";
+          ucapkanTeks(kalimat);
         } else {
           statusDiv.style.background = "#f8d7da";
           statusDiv.style.color = "#721c24";
-          const audioGagal = document.getElementById('audioGagal');
-          putarAudioLaluSebutNama(audioGagal, namaSiswa);
+          const kalimat = namaBicara ? ("Sudah Absen " + namaBicara) : "Sudah Absen";
+          ucapkanTeks(kalimat);
         }
 
         tampilkanPopupScan(decodedText, response, isBerhasil);
@@ -568,7 +570,7 @@
           statusDiv.innerHTML = "Siap scan berikutnya...";
           statusDiv.style.background = "#eef3fc";
           statusDiv.style.color = "#1967d2";
-        }, 4500);
+        }, 4000);
       });
     }
 
@@ -747,8 +749,7 @@
         statusDiv.innerHTML = res.message || "Selesai menyimpan.";
         statusDiv.style.background = "#d4edda";
         statusDiv.style.color = "#155724";
-        const audioBerhasil = document.getElementById('audioBerhasil');
-        if (audioBerhasil) audioBerhasil.play().catch(() => {});
+        ucapkanTeks("Terimakasih, data absen massal berhasil disimpan");
 
         setTimeout(() => {
           statusDiv.innerHTML = "Siap scan berikutnya...";
