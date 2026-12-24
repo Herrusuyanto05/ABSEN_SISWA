@@ -64,7 +64,6 @@
       cursor: pointer;
       font-size: 13px;
     }
-    /* Merapatkan jarak kotak pilihan kamera dan tombol Start Scanning */
     #reader__dashboard_section_csr {
       margin-top: 2px !important;
       padding-top: 0 !important;
@@ -86,7 +85,6 @@
       margin: 2px auto 6px !important;
       padding: 7px 16px !important;
     }
-    /* Sembunyikan dropdown kamera saat sedang scanning (ketika disabled) */
     #html5-qrcode-select-camera:disabled {
       display: none !important;
     }
@@ -397,6 +395,48 @@
         .catch(() => {});
     }
 
+    // Ubah HURUF KAPITAL jadi Huruf Normal agar tidak dieja per huruf
+    function formatNamaBicara(nama) {
+      if (!nama) return "";
+      return String(nama)
+        .toLowerCase()
+        .replace(/\b\w/g, c => c.toUpperCase())
+        .trim();
+    }
+
+    // Putar audio Dropbox dulu, lalu sebut nama siswa
+    function putarAudioLaluSebutNama(audioEl, namaSiswa) {
+      const namaBicara = formatNamaBicara(namaSiswa);
+
+      const ucapkanNama = () => {
+        if (!namaBicara || !('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(namaBicara);
+          utterance.lang = "id-ID";
+          utterance.rate = 0.95;
+          utterance.pitch = 1;
+          window.speechSynthesis.speak(utterance);
+        } catch (e) {}
+      };
+
+      if (!audioEl) {
+        ucapkanNama();
+        return;
+      }
+
+      audioEl.pause();
+      audioEl.currentTime = 0;
+      audioEl.onended = () => {
+        setTimeout(ucapkanNama, 150);
+      };
+
+      audioEl.play().catch(() => {
+        // Jika audio Dropbox gagal diputar, tetap sebut nama
+        ucapkanNama();
+      });
+    }
+
     function tampilkanPopupScan(nisn, pesan, isBerhasil) {
       const overlay = document.getElementById('popupScan');
       const card = document.getElementById('popupCard');
@@ -441,7 +481,6 @@
       document.getElementById('popupScan').classList.remove('show');
     }
 
-    // Hapus HANYA teks "Select Camera (...)" tanpa memicu infinite loop
     function hapusTeksSelectCamera() {
       const reader = document.getElementById('reader');
       if (!reader) return;
@@ -480,6 +519,9 @@
 
       const kegiatan = document.getElementById('kegiatan').value;
       const statusDiv = document.getElementById('status');
+      const nisnBersih = String(decodedText).trim();
+      const dataSiswa = cacheSiswa[nisnBersih];
+      const namaSiswa = dataSiswa && dataSiswa.nama ? dataSiswa.nama : "";
 
       statusDiv.innerHTML = "Sedang Memproses: " + decodedText + "...";
       statusDiv.style.background = "#fff3cd";
@@ -500,15 +542,14 @@
           statusDiv.style.background = "#d4edda";
           statusDiv.style.color = "#155724";
           const audioBerhasil = document.getElementById('audioBerhasil');
-          if (audioBerhasil) audioBerhasil.play().catch(() => {});
+          putarAudioLaluSebutNama(audioBerhasil, namaSiswa);
         } else {
           statusDiv.style.background = "#f8d7da";
           statusDiv.style.color = "#721c24";
           const audioGagal = document.getElementById('audioGagal');
-          if (audioGagal) audioGagal.play().catch(() => {});
+          putarAudioLaluSebutNama(audioGagal, namaSiswa);
         }
 
-        // Tampilkan pop-up dengan foto, nama, kelas, dan status
         tampilkanPopupScan(decodedText, response, isBerhasil);
       })
       .catch(err => {
@@ -527,13 +568,12 @@
           statusDiv.innerHTML = "Siap scan berikutnya...";
           statusDiv.style.background = "#eef3fc";
           statusDiv.style.color = "#1967d2";
-        }, 3000);
+        }, 4500);
       });
     }
 
     function startCamera() {
       const readerEl = document.getElementById('reader');
-      // Hanya pantau childList & subtree (TANPA attributes) agar tidak infinite loop
       observer.observe(readerEl, { childList: true, subtree: true });
       scanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250 });
       scanner.render(onScanSuccess);
