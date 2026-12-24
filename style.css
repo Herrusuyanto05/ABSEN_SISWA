@@ -2,23 +2,24 @@
 body {
   margin: 0;
   padding: 16px 12px 90px;
-  background: #f0f2f5;
+  background: #29b6f6; /* Biru cerah */
   color: #202124;
 }
 .container {
   max-width: 440px;
   margin: 0 auto;
-  background: #ffffff;
+  background: #8cff66; /* Hijau stabilo muda */
+  border: 4px solid #ffd700; /* Bingkai kuning emas */
   padding: 20px 18px 18px;
   border-radius: 14px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
   text-align: center;
 }
 h2 {
   margin: 6px 0;
-  color: #1967d2;
+  color: #000000; /* Hitam tebal */
   font-size: 20px;
-  font-weight: bold;
+  font-weight: 900;
 }
 
 .menu-box {
@@ -30,32 +31,35 @@ h2 {
   font-weight: bold;
   font-size: 14px;
   margin-bottom: 6px;
-  color: #202124;
+  color: #000000;
 }
 .menu-box select {
   width: 100%;
   padding: 12px;
   font-size: 15px;
-  border: 1px solid #dadce0;
+  border: 3px solid #ffd700; /* Bingkai kuning emas */
   border-radius: 8px;
-  background: #fff;
-  color: #202124;
+  background: #eaffdc; /* Hijau stabilo sangat muda agar teks tajam */
+  color: #000000;
+  font-weight: bold;
 }
 
 #reader {
   width: 100%;
   margin: 12px 0;
-  border: 1px solid #dadce0;
+  border: 3px solid #ffd700; /* Bingkai kuning emas */
   border-radius: 10px;
   overflow: hidden;
-  background: #fff;
+  background: #eaffdc; /* Hijau stabilo sangat muda */
 }
 #reader button {
   padding: 6px 12px;
   margin: 4px;
   border-radius: 6px;
-  border: 1px solid #999;
-  background: #f8f9fa;
+  border: 2px solid #ffd700;
+  background: #ffffff;
+  color: #000000;
+  font-weight: bold;
   cursor: pointer;
   font-size: 13px;
 }
@@ -71,8 +75,8 @@ h2 {
   display: block;
   font-size: 14px;
   border-radius: 6px;
-  border: 1px solid #999;
-  background: #fff;
+  border: 2px solid #ffd700;
+  background: #ffffff;
 }
 #html5-qrcode-button-camera-start,
 #html5-qrcode-button-camera-stop {
@@ -88,8 +92,9 @@ h2 {
   margin: 12px 0;
   padding: 12px;
   border-radius: 8px;
-  background: #eef3fc;
-  color: #1967d2;
+  background: #eaffdc;
+  border: 2px solid #ffd700;
+  color: #000000;
   font-weight: bold;
   font-size: 14px;
 }
@@ -98,20 +103,21 @@ h2 {
   width: 100%;
   padding: 13px;
   margin-top: 6px;
-  background: #34a853;
+  background: #1b5e20; /* Hijau tua agar tegas di atas stabilo muda */
   color: #ffffff;
-  border: none;
+  border: 3px solid #ffd700; /* Bingkai kuning emas */
   border-radius: 8px;
   font-size: 15px;
   font-weight: bold;
   cursor: pointer;
 }
-#btnManual:active { background: #2d8e47; }
+#btnManual:active { background: #144a17; }
 
 .footer-custom {
   margin-top: 18px;
   font-size: 11px;
-  color: #6c757d;
+  color: #000000;
+  font-weight: bold;
 }
 .footer-custom p { margin: 2px 0; }
 
@@ -127,8 +133,9 @@ h2 {
   gap: 5px;
 }
 .sync-timer {
-  background: #202124;
-  color: #fff;
+  background: #ff1744; /* Merah cerah */
+  color: #ffffff;
+  border: 2px solid #ffd700;
   font-size: 11px;
   font-weight: bold;
   padding: 4px 10px;
@@ -140,19 +147,19 @@ h2 {
   display: inline-block;
 }
 .btn-floating-kirim {
-  border: none;
+  border: 2px solid #ffd700;
   border-radius: 999px;
   padding: 12px 18px;
   font-size: 14px;
   font-weight: bold;
-  color: #fff;
-  background: #9aa0a6;
+  color: #ffffff;
+  background: #ff1744; /* Merah cerah */
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
   cursor: pointer;
   transition: transform 0.15s ease, background 0.2s ease;
 }
 .btn-floating-kirim.ada-antrean {
-  background: #f57c00;
+  background: #d50000; /* Merah menyala saat ada antrean */
 }
 .btn-floating-kirim.sedang-kirim {
   background: #1967d2;
