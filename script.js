@@ -80,12 +80,15 @@ function jalankanEfek(jenis) {
     bg.className = "fx-fire-bg";
     layer.appendChild(bg);
 
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 40; i++) {
       const api = document.createElement("span");
       api.className = "fx-fire-emoji";
-      api.textContent = i % 3 === 1 ? "🚨" : "🔥";
-      api.style.left = (Math.random() * 92) + "%";
-      api.style.animationDelay = (Math.random() * 1.2).toFixed(2) + "s";
+      api.textContent = "🔥";
+      api.style.left = (Math.random() * 94) + "%";
+      api.style.top = (Math.random() * 94) + "%";
+      api.style.fontSize = (28 + Math.random() * 34).toFixed(0) + "px";
+      api.style.animationDuration = (0.9 + Math.random() * 1.1).toFixed(2) + "s";
+      api.style.animationDelay = (Math.random() * 1.6).toFixed(2) + "s";
       layer.appendChild(api);
     }
   }
