@@ -474,9 +474,13 @@ async function kirimSemuaAntrean(isOtomatis = false) {
     ucapkanTeks(`Berhasil mengirim ${antrean.length} data absen`);
   } catch (err) {
     if (statusDiv) {
-      statusDiv.innerHTML = "Gagal kirim (data tetap aman di HP): " + err.message;
+      statusDiv.innerHTML = "Belum ada sinyal (data tetap aman di HP). Akan dicoba otomatis lagi saat sinyal muncul.";
       statusDiv.style.background = "#f8d7da";
       statusDiv.style.color = "#721c24";
+    }
+    // Otomatis jadwalkan ulang 10 menit lagi selama masih ada antrean & kamera tidak aktif
+    if (!kameraAktif && ambilAntrean().length > 0) {
+      mulaiTimer10Menit();
     }
   } finally {
     isSendingBatch = false;
@@ -889,6 +893,19 @@ function simpanAbsenGrid() {
   getarHP(150);
   ucapkanTeks(`${jumlahDitambah} data masuk antrean`);
 }
+
+// ==========================================
+// OTOMATIS KIRIM SAAT SINYAL KEMBALI (ONLINE)
+// ==========================================
+window.addEventListener("online", function() {
+  if (ambilAntrean().length > 0 && !isSendingBatch) {
+    setTimeout(() => {
+      if (ambilAntrean().length > 0 && !isSendingBatch) {
+        kirimSemuaAntrean(true);
+      }
+    }, 2000);
+  }
+});
 
 // ==========================================
 // INISIALISASI SAAT HALAMAN DIBUKA + SERVICE WORKER
