@@ -67,6 +67,17 @@ let timerInterval = null;
 let sisaDetik = 0;
 
 // ==========================================
+// GETAR HP (CADANGAN OFFLINE / MODE SENYAP)
+// ==========================================
+function getarHP(pola) {
+  if ("vibrate" in navigator) {
+    try {
+      navigator.vibrate(pola);
+    } catch (e) {}
+  }
+}
+
+// ==========================================
 // HELPER KOMUNIKASI KE APPS SCRIPT (CODE.GS)
 // ==========================================
 async function panggilServer(payload) {
@@ -99,7 +110,7 @@ function muatMasterDariLokal() {
 }
 
 function muatCacheSiswa() {
-  // 1. Langsung muat cadangan dari HP agar langsung siap dipakai walau offline
+  // 1. Langsung muat cadangan dari HP agar siap dipakai walau offline
   muatMasterDariLokal();
   updateTampilanBelumAbsen();
 
@@ -459,6 +470,7 @@ async function kirimSemuaAntrean(isOtomatis = false) {
       statusDiv.style.background = "#d4edda";
       statusDiv.style.color = "#155724";
     }
+    getarHP([80, 50, 80]);
     ucapkanTeks(`Berhasil mengirim ${antrean.length} data absen`);
   } catch (err) {
     if (statusDiv) {
@@ -644,6 +656,7 @@ function onScanSuccess(decodedText) {
     statusDiv.innerHTML = pesanLayar;
     statusDiv.style.background = "#f8d7da";
     statusDiv.style.color = "#721c24";
+    getarHP([100, 80, 100]); // Getar 2x untuk scan duplikat
     ucapkanTeks(teksSuara);
     tampilkanPopupScan(nisnBersih, pesanLayar, false);
     jalankanEfek(jenisEfek);
@@ -653,6 +666,7 @@ function onScanSuccess(decodedText) {
     statusDiv.innerHTML = pesan;
     statusDiv.style.background = "#d4edda";
     statusDiv.style.color = "#155724";
+    getarHP(150); // Getar 1x pendek untuk scan berhasil
     ucapkanTeks(namaBicara ? `${namaBicara} Berhasil Absen` : "Berhasil Absen");
     tampilkanPopupScan(nisnBersih, pesan, true);
     jalankanEfek("petasan");
@@ -872,15 +886,20 @@ function simpanAbsenGrid() {
   statusDiv.innerHTML = `${jumlahDitambah} data manual masuk ke antrean lokal.`;
   statusDiv.style.background = "#d4edda";
   statusDiv.style.color = "#155724";
+  getarHP(150);
   ucapkanTeks(`${jumlahDitambah} data masuk antrean`);
 }
 
 // ==========================================
-// INISIALISASI SAAT HALAMAN DIBUKA
+// INISIALISASI SAAT HALAMAN DIBUKA + SERVICE WORKER
 // ==========================================
 window.addEventListener("load", function() {
   updateTampilanFloating();
   updateTampilanBelumAbsen();
   startCamera();
   muatCacheSiswa();
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
 });
