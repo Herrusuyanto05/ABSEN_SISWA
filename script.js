@@ -8,6 +8,7 @@ let cacheSiswa = {};
 let scanner = null;
 let isProcessingScan = false;
 let isSendingBatch = false;
+let kameraAktif = false;
 
 let timerInterval = null;
 let sisaDetik = 0;
@@ -36,6 +37,58 @@ function muatCacheSiswa() {
       });
     })
     .catch(() => {});
+}
+
+// ==========================================
+// EFEK ANIMASI BERKELANJUTAN (NO TIMEOUT)
+// ==========================================
+function bersihkanEfek() {
+  const lama = document.getElementById("fxLayer");
+  if (lama) lama.remove();
+}
+
+function jalankanEfek(jenis) {
+  if (!kameraAktif) {
+    bersihkanEfek();
+    return;
+  }
+
+  bersihkanEfek();
+  const layer = document.createElement("div");
+  layer.id = "fxLayer";
+  layer.className = "fx-layer";
+  document.body.appendChild(layer);
+
+  if (jenis === "petasan") {
+    const simbol = ["🎉", "🎊", "✨", "🎆", "🥳", "⭐"];
+    for (let i = 0; i < 18; i++) {
+      const el = document.createElement("span");
+      el.className = "fx-confetti";
+      el.textContent = simbol[i % simbol.length];
+      el.style.left = (Math.random() * 94) + "%";
+      el.style.animationDuration = (2.2 + Math.random() * 2.0).toFixed(2) + "s";
+      el.style.animationDelay = (Math.random() * 2.5).toFixed(2) + "s";
+      layer.appendChild(el);
+    }
+  } else if (jenis === "boom") {
+    const badge = document.createElement("div");
+    badge.className = "fx-boom-badge";
+    badge.textContent = "💥 BOOM!";
+    layer.appendChild(badge);
+  } else if (jenis === "api") {
+    const bg = document.createElement("div");
+    bg.className = "fx-fire-bg";
+    layer.appendChild(bg);
+
+    for (let i = 0; i < 14; i++) {
+      const api = document.createElement("span");
+      api.className = "fx-fire-emoji";
+      api.textContent = i % 3 === 1 ? "🚨" : "🔥";
+      api.style.left = (Math.random() * 92) + "%";
+      api.style.animationDelay = (Math.random() * 1.2).toFixed(2) + "s";
+      layer.appendChild(api);
+    }
+  }
 }
 
 // ==========================================
@@ -203,7 +256,6 @@ async function kirimSemuaAntrean(isOtomatis = false) {
     statusDiv.style.color = "#856404";
   }
 
-  // Kelompokkan antrean berdasarkan kegiatan agar aman di Code.gs
   const perKegiatan = {};
   antrean.forEach(item => {
     if (!perKegiatan[item.kegiatan]) perKegiatan[item.kegiatan] = [];
@@ -225,7 +277,6 @@ async function kirimSemuaAntrean(isOtomatis = false) {
       });
     }
 
-    // Jika semua berhasil terkirim, kosongkan antrean & timer mati
     simpanAntrean([]);
     hentikanTimer();
 
@@ -358,6 +409,7 @@ function pasangListenerTombolKamera() {
   if (btnStart && !btnStart.dataset.timerBound) {
     btnStart.dataset.timerBound = "1";
     btnStart.addEventListener("click", () => {
+      kameraAktif = true;
       hentikanTimer();
     });
   }
@@ -365,6 +417,8 @@ function pasangListenerTombolKamera() {
   if (btnStop && !btnStop.dataset.timerBound) {
     btnStop.dataset.timerBound = "1";
     btnStop.addEventListener("click", () => {
+      kameraAktif = false;
+      bersihkanEfek(); // Hentikan semua animasi saat kamera dimatikan
       mulaiTimer10Menit();
     });
   }
@@ -378,6 +432,7 @@ const observer = new MutationObserver(() => {
 function onScanSuccess(decodedText) {
   if (isProcessingScan) return;
   isProcessingScan = true;
+  kameraAktif = true;
   if (scanner) {
     try { scanner.pause(); } catch (e) {}
   }
@@ -394,17 +449,20 @@ function onScanSuccess(decodedText) {
     const ke = tambahHitungScan(nisnBersih, kegiatan);
     let pesanLayar = `SUDAH ABSEN (${ke}x) - ${kegiatan}`;
     let teksSuara = "";
+    let jenisEfek = "boom";
 
     if (ke >= 2 && ke <= 7) {
       pesanLayar = `WOI! Sudah Absen ${ke}x - ${kegiatan}`;
       teksSuara = namaBicara
         ? `Woi, ${namaBicara}, kamu sudah absen ${ke} kali`
         : `Woi, kamu sudah absen ${ke} kali`;
+      jenisEfek = "boom";
     } else if (ke >= 8) {
       pesanLayar = `STOP! Sudah Absen ${ke}x - ${kegiatan}`;
       teksSuara = namaBicara
         ? `Stop, berhenti ${namaBicara}, kamu sudah absen ${ke} kali`
         : `Stop, berhenti, kamu sudah absen ${ke} kali`;
+      jenisEfek = "api";
     } else {
       teksSuara = namaBicara ? `Sudah Absen ${namaBicara}` : "Sudah Absen";
     }
@@ -414,6 +472,7 @@ function onScanSuccess(decodedText) {
     statusDiv.style.color = "#721c24";
     ucapkanTeks(teksSuara);
     tampilkanPopupScan(nisnBersih, pesanLayar, false);
+    jalankanEfek(jenisEfek);
   } else {
     tambahKeAntrean(nisnBersih, kegiatan, "HADIR");
     const pesan = `TERSIMPAN LOKAL - ${kegiatan}`;
@@ -422,6 +481,7 @@ function onScanSuccess(decodedText) {
     statusDiv.style.color = "#155724";
     ucapkanTeks(namaBicara ? `${namaBicara} Berhasil Absen` : "Berhasil Absen");
     tampilkanPopupScan(nisnBersih, pesan, true);
+    jalankanEfek("petasan");
   }
 
   setTimeout(() => {
