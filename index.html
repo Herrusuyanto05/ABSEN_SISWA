@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ABSENSI DIGITAL - PAK HERRU</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px 12px;
+      background: #f0f2f5;
+      color: #202124;
+    }
+    .container {
+      max-width: 440px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 20px 18px 18px;
+      border-radius: 14px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      text-align: center;
+    }
+    h2 {
+      margin: 6px 0;
+      color: #1967d2;
+      font-size: 20px;
+      font-weight: bold;
+    }
+    .menu-box {
+      margin: 14px 0;
+      text-align: left;
+    }
+    .menu-box label {
+      display: block;
+      font-weight: bold;
+      font-size: 14px;
+      margin-bottom: 6px;
+      color: #202124;
+    }
+    .menu-box select {
+      width: 100%;
+      padding: 12px;
+      font-size: 15px;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+      background: #fff;
+      color: #202124;
+    }
+    #reader {
+      width: 100%;
+      margin: 12px 0;
+      border: 1px solid #dadce0;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #fff;
+    }
+    #reader button {
+      padding: 6px 12px;
+      margin: 4px;
+      border-radius: 6px;
+      border: 1px solid #999;
+      background: #f8f9fa;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    /* Merapatkan jarak kotak pilihan kamera dan tombol Start Scanning */
+    #reader__dashboard_section_csr {
+      margin-top: 2px !important;
+      padding-top: 0 !important;
+    }
+    #html5-qrcode-select-camera {
+      width: 90%;
+      max-width: 280px;
+      padding: 7px 10px;
+      margin: 4px auto 4px !important;
+      display: block;
+      font-size: 14px;
+      border-radius: 6px;
+      border: 1px solid #999;
+      background: #fff;
+    }
+    #html5-qrcode-button-camera-start,
+    #html5-qrcode-button-camera-stop {
+      display: inline-block;
+      margin: 2px auto 6px !important;
+      padding: 7px 16px !important;
+    }
+    /* Sembunyikan dropdown kamera saat sedang scanning (ketika disabled) */
+    #html5-qrcode-select-camera:disabled {
+      display: none !important;
+    }
+    #status {
+      margin: 12px 0;
+      padding: 12px;
+      border-radius: 8px;
+      background: #eef3fc;
+      color: #1967d2;
+      font-weight: bold;
+      font-size: 14px;
+    }
+    #btnManual {
+      width: 100%;
+      padding: 13px;
+      margin-top: 6px;
+      background: #34a853;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #btnManual:active { background: #2d8e47; }
+    .footer-custom {
+      margin-top: 18px;
+      font-size: 11px;
+      color: #6c757d;
+    }
+    .footer-custom p { margin: 2px 0; }
+
+    /* MODAL TABEL GRID MANUAL */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 999;
+      left: 0; top: 0;
+      width: 100%; height: 100%;
+      background-color: rgba(0,0,0,0.5);
+      overflow-y: auto;
+      padding: 12px;
+    }
+    .modal-content {
+      background: #fff;
+      margin: 20px auto;
+      padding: 18px;
+      border-radius: 12px;
+      max-width: 520px;
+      text-align: left;
+      position: relative;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+    }
+    .modal-content h3 {
+      margin-top: 0;
+      color: #1967d2;
+      font-size: 17px;
+      padding-right: 28px;
+    }
+    .close {
+      position: absolute;
+      right: 16px;
+      top: 12px;
+      font-size: 26px;
+      font-weight: bold;
+      color: #777;
+      cursor: pointer;
+    }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-weight: bold; font-size: 13px; margin-bottom: 4px; }
+    .form-control {
+      width: 100%;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+    .table-container {
+      max-height: 360px;
+      overflow-y: auto;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      margin: 12px 0;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid #eee; padding: 8px; text-align: left; vertical-align: top; }
+    th { background: #1967d2; color: #fff; position: sticky; top: 0; }
+    .row-sudah-absen { background: #f1f8e9; }
+    .status-options { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .status-options label {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: #f8f9fa;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      padding: 4px 6px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    #btnSimpanMassal {
+      width: 100%;
+      padding: 12px;
+      background: #1967d2;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>ABSENSI DIGITAL</h2>
+    <h2>PAK HERRU SUYANTO, S.Pd</h2>
+
+    <div class="menu-box">
+      <label>Pilih Kegiatan:</label>
+      <select id="kegiatan">
+        <option value="PIKET HARIAN">PIKET HARIAN</option>
+        <option value="LITERASI">LITERASI</option>
+        <option value="GERTAZ">GERTAZ</option>
+        <option value="MATEMATIKA">MATEMATIKA</option>
+        <option value="SHALAT DZUHUR">SHALAT DZUHUR</option>
+        <option value="SHALAT ASHAR">SHALAT ASHAR</option>
+      </select>
+    </div>
+
+    <div id="reader"></div>
+
+    <div id="status">Pilih kegiatan, lalu scan kartu siswa</div>
+    <div id="result"></div>
+    <button type="button" id="btnManual" onclick="bukaModal()">INPUT MANUAL (Tabel Grid Kelas)</button>
+
+    <!-- MODAL INPUT MANUAL (TABEL GRID) -->
+    <div id="modalManual" class="modal">
+      <div class="modal-content modal-grid-content">
+        <span class="close" onclick="tutupModal()">&times;</span>
+        <h3>Input Absen Manual (Tabel Grid)</h3>
+
+        <div class="form-group">
+          <label>Pilih Kegiatan:</label>
+          <select id="gridKegiatan" class="form-control">
+            <option value="PIKET HARIAN">PIKET HARIAN</option>
+            <option value="LITERASI">LITERASI</option>
+            <option value="GERTAZ">GERTAZ</option>
+            <option value="MATEMATIKA">MATEMATIKA</option>
+            <option value="SHALAT DZUHUR">SHALAT DZUHUR</option>
+            <option value="SHALAT ASHAR">SHALAT ASHAR</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Pilih Kelas:</label>
+          <select id="gridKelas" class="form-control" onchange="muatTabelGridSiswa()">
+            <option value="">-- Pilih Kelas --</option>
+          </select>
+        </div>
+
+        <div class="table-container">
+          <table id="tabelGridSiswa">
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Nama Siswa</th>
+                <th>Status Kehadiran</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyGridSiswa">
+              <tr>
+                <td colspan="3" style="text-align: center; color: #777;">Silakan pilih kelas terlebih dahulu</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <button id="btnSimpanMassal" onclick="simpanAbsenGrid()" style="display:none;">SIMPAN SEMUA DATA</button>
+      </div>
+    </div>
+
+    <div class="footer-custom">
+      <p>©HERRU SUYANTO, S.Pd.</p>
+      <p>ABSEN DIGITAL MODERN 2026</p>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <audio id="audioBerhasil" src="https://www.dropbox.com/scl/fi/mildnqopnv50gfshj6h21/Terimakasih-Absen-Be-1.m4a?rlkey=uvozbw3eflfnvdgiqi0run8qf&raw=1" preload="auto"></audio>
+  <audio id="audioGagal" src="https://www.dropbox.com/scl/fi/abtu1bjdbhb6jz5ooccic/Maaf-Kamu-sudah-Abse-1.m4a?rlkey=gwbakvdfop0qz6sc70vethog3&raw=1" preload="auto"></audio>
+
+  <script>
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwuT9M10_LdHxmJ_3sxKy719NGw2cWW-7mwIm5ewZWtug-v1e2AyackI_vrUX0zfuJt9A/exec";
+
+    // Helper kirim perintah ke Code.gs (pengganti google.script.run)
+    async function panggilServer(payload) {
+      const res = await fetch(WEB_APP_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    // Hapus HANYA teks "Select Camera (...)" tanpa memicu infinite loop
+    function hapusTeksSelectCamera() {
+      const reader = document.getElementById('reader');
+      if (!reader) return;
+      const walker = document.createTreeWalker(reader, NodeFilter.SHOW_TEXT, null, false);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (node.parentElement && (node.parentElement.tagName === 'OPTION' || node.parentElement.tagName === 'SELECT')) {
+          continue;
+        }
+        if (/select camera/i.test(node.nodeValue)) {
+          node.nodeValue = '';
+        }
+      }
+    }
+
+    const observer = new MutationObserver(() => {
+      hapusTeksSelectCamera();
+    });
+
+    document.body.addEventListener('click', function() {
+      const audioBerhasil = document.getElementById('audioBerhasil');
+      const audioGagal = document.getElementById('audioGagal');
+      if (audioBerhasil) audioBerhasil.load();
+      if (audioGagal) audioGagal.load();
+    }, { once: true });
+
+    let scanner = null;
+    let isProcessingScan = false;
+
+    function onScanSuccess(decodedText) {
+      if (isProcessingScan) return;
+      isProcessingScan = true;
+      if (scanner) {
+        try { scanner.pause(); } catch (e) {}
+      }
+
+      const kegiatan = document.getElementById('kegiatan').value;
+      const statusDiv = document.getElementById('status');
+
+      statusDiv.innerHTML = "Sedang Memproses: " + decodedText + "...";
+      statusDiv.style.background = "#fff3cd";
+      statusDiv.style.color = "#856404";
+
+      panggilServer({
+        action: "prosesData",
+        nisn: decodedText,
+        kegiatan: kegiatan,
+        keterangan: "HADIR"
+      })
+      .then(res => {
+        const response = res.message || "Selesai";
+        statusDiv.innerHTML = response;
+
+        if (response.includes("BERHASIL")) {
+          statusDiv.style.background = "#d4edda";
+          statusDiv.style.color = "#155724";
+          const audioBerhasil = document.getElementById('audioBerhasil');
+          if (audioBerhasil) audioBerhasil.play().catch(() => {});
+        } else {
+          statusDiv.style.background = "#f8d7da";
+          statusDiv.style.color = "#721c24";
+          const audioGagal = document.getElementById('audioGagal');
+          if (audioGagal) audioGagal.play().catch(() => {});
+        }
+      })
+      .catch(err => {
+        statusDiv.innerHTML = "ERROR: " + err.message;
+        statusDiv.style.background = "#f8d7da";
+        statusDiv.style.color = "#721c24";
+      })
+      .finally(() => {
+        setTimeout(() => {
+          isProcessingScan = false;
+          if (scanner) {
+            try { scanner.resume(); } catch (e) {}
+          }
+          statusDiv.innerHTML = "Siap scan berikutnya...";
+          statusDiv.style.background = "#eef3fc";
+          statusDiv.style.color = "#1967d2";
+        }, 3000);
+      });
+    }
+
+    function startCamera() {
+      const readerEl = document.getElementById('reader');
+      // Hanya pantau childList & subtree (TANPA attributes) agar tidak infinite loop
+      observer.observe(readerEl, { childList: true, subtree: true });
+      scanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250 });
+      scanner.render(onScanSuccess);
+      setTimeout(hapusTeksSelectCamera, 300);
+    }
+
+    // ==========================================
+    // LOGIKA TABEL GRID MANUAL
+    // ==========================================
+    function bukaModal() {
+      document.getElementById('modalManual').style.display = 'block';
+      document.getElementById('gridKegiatan').value = document.getElementById('kegiatan').value;
+
+      const selectKelas = document.getElementById('gridKelas');
+      selectKelas.innerHTML = '<option value="">Memuat daftar kelas...</option>';
+
+      panggilServer({ action: "getDaftarSiswa" })
+        .then(res => {
+          const response = res.data || [];
+          selectKelas.innerHTML = '<option value="">-- Pilih Kelas --</option>';
+
+          const daftarKelas = [...new Set(response.map(s => s.kelas))];
+          daftarKelas.sort().forEach(kelas => {
+            if (!kelas) return;
+            let opt = document.createElement('option');
+            opt.value = kelas;
+            opt.innerHTML = kelas;
+            selectKelas.appendChild(opt);
+          });
+        })
+        .catch(() => {
+          selectKelas.innerHTML = '<option value="">Gagal memuat kelas</option>';
+        });
+    }
+
+    function tutupModal() {
+      document.getElementById('modalManual').style.display = 'none';
+      document.getElementById('tbodyGridSiswa').innerHTML = '<tr><td colspan="3" style="text-align: center; color: #777;">Silakan pilih kelas terlebih dahulu</td></tr>';
+      document.getElementById('gridKelas').value = "";
+      document.getElementById('btnSimpanMassal').style.display = 'none';
+    }
+
+    function muatTabelGridSiswa() {
+      const kelas = document.getElementById('gridKelas').value;
+      const kegiatan = document.getElementById('gridKegiatan').value;
+      const tbody = document.getElementById('tbodyGridSiswa');
+      const btnSimpan = document.getElementById('btnSimpanMassal');
+
+      if (!kelas) {
+        tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: #777;">Silakan pilih kelas terlebih dahulu</td></tr>';
+        btnSimpan.style.display = 'none';
+        return;
+      }
+
+      tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: #1a73e8;">Memuat data siswa...</td></tr>';
+      btnSimpan.style.display = 'none';
+
+      panggilServer({ action: "getSiswaDanAbsenHariIni", kelas: kelas, kegiatan: kegiatan })
+        .then(res => {
+          if (res.status === "error") {
+            tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: red;">Error: ' + res.message + '</td></tr>';
+            return;
+          }
+
+          const siswaList = res.data || [];
+          if (siswaList.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: #777;">Tidak ada siswa di kelas ini.</td></tr>';
+            return;
+          }
+
+          tbody.innerHTML = "";
+          btnSimpan.style.display = 'block';
+
+          siswaList.forEach((siswa, index) => {
+            let tr = document.createElement('tr');
+
+            let tdNo = document.createElement('td');
+            tdNo.innerHTML = index + 1;
+            tr.appendChild(tdNo);
+
+            let tdNama = document.createElement('td');
+            tdNama.innerHTML = "<strong>" + siswa.nama + "</strong><br><small style='color:#777;'>NISN: " + siswa.nisn + "</small>";
+            tr.appendChild(tdNama);
+
+            let tdStatus = document.createElement('td');
+
+            if (siswa.sudahAbsen) {
+              tr.classList.add('row-sudah-absen');
+              tdStatus.innerHTML = '<span style="color: #28a745; font-weight: bold;">Sudah Absen (' + siswa.statusTerkunci + ')</span>' +
+                                    '<input type="hidden" class="nisn-input" value="' + siswa.nisn + '">' +
+                                    '<input type="hidden" class="status-input" value="' + siswa.statusTerkunci + '">';
+            } else {
+              let divOptions = document.createElement('div');
+              divOptions.className = 'status-options';
+
+              const statusList = ["HADIR", "SAKIT", "IZIN", "HAID", "ALPA", "TERLAMBAT", "TIDAK SHALAT"];
+
+              statusList.forEach(st => {
+                let label = document.createElement('label');
+                let radio = document.createElement('input');
+                radio.type = 'radio';
+                radio.name = 'status_' + siswa.nisn;
+                radio.value = st;
+
+                label.appendChild(radio);
+                label.append(st.charAt(0) + st.slice(1).toLowerCase());
+                divOptions.appendChild(label);
+              });
+
+              tdStatus.innerHTML = '<input type="hidden" class="nisn-input" value="' + siswa.nisn + '">';
+              tdStatus.appendChild(divOptions);
+            }
+
+            tr.appendChild(tdStatus);
+            tbody.appendChild(tr);
+          });
+        });
+    }
+
+    function simpanAbsenGrid() {
+      const kegiatan = document.getElementById('gridKegiatan').value;
+      const rows = document.querySelectorAll('#tbodyGridSiswa tr');
+
+      let itemsToSave = [];
+
+      rows.forEach(tr => {
+        const nisnInput = tr.querySelector('.nisn-input');
+        if (!nisnInput) return;
+
+        const nisn = nisnInput.value;
+        const statusHidden = tr.querySelector('.status-input');
+        let keterangan = "";
+
+        if (statusHidden) {
+          return;
+        } else {
+          const checkedRadio = tr.querySelector('input[name="status_' + nisn + '"]:checked');
+          if (checkedRadio) {
+            keterangan = checkedRadio.value;
+          }
+        }
+
+        if (nisn && keterangan) {
+          itemsToSave.push({ nisn: nisn, keterangan: keterangan });
+        }
+      });
+
+      const statusDiv = document.getElementById('status');
+
+      if (itemsToSave.length === 0) {
+        tutupModal();
+        statusDiv.innerHTML = "Belum ada siswa yang dipilih status kehadirannya!";
+        statusDiv.style.background = "#fff3cd";
+        statusDiv.style.color = "#856404";
+        return;
+      }
+
+      statusDiv.innerHTML = "Menyimpan data absensi massal...";
+      statusDiv.style.background = "#fff3cd";
+      statusDiv.style.color = "#856404";
+      tutupModal();
+
+      panggilServer({
+        action: "simpanAbsenMassal",
+        payload: { kegiatan: kegiatan, items: itemsToSave }
+      })
+      .then(res => {
+        statusDiv.innerHTML = res.message || "Selesai menyimpan.";
+        statusDiv.style.background = "#d4edda";
+        statusDiv.style.color = "#155724";
+        const audioBerhasil = document.getElementById('audioBerhasil');
+        if (audioBerhasil) audioBerhasil.play().catch(() => {});
+
+        setTimeout(() => {
+          statusDiv.innerHTML = "Siap scan berikutnya...";
+          statusDiv.style.background = "#eef3fc";
+          statusDiv.style.color = "#1967d2";
+        }, 3000);
+      })
+      .catch(err => {
+        statusDiv.innerHTML = "ERROR: " + err.message;
+        statusDiv.style.background = "#f8d7da";
+        statusDiv.style.color = "#721c24";
+      });
+    }
+
+    window.addEventListener('load', function() {
+      startCamera();
+    });
+  </script>
+</body>
+</html>
