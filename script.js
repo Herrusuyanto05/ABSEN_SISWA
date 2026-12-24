@@ -35,6 +35,7 @@ function muatCacheSiswa() {
           cacheSiswa[String(s.nisn).trim()] = s;
         }
       });
+      updateTampilanBelumAbsen();
     })
     .catch(() => {});
 }
@@ -116,6 +117,86 @@ function tambahHitungScan(nisn, kegiatan) {
 }
 
 // ==========================================
+// DAFTAR BELUM ABSEN (KHUSUS KELAS YANG BARU ABSEN)
+// ==========================================
+function hitungSiswaBelumAbsen() {
+  const kegiatanEl = document.getElementById("kegiatan");
+  const kegiatan = kegiatanEl ? kegiatanEl.value : "";
+  const tgl = tanggalHariIni();
+  const antrean = ambilAntrean().filter(
+    item => item.kegiatan === kegiatan && item.tanggal === tgl
+  );
+
+  // Kumpulkan NISN yang sudah absen & kelas yang terdeteksi baru absen
+  const sudahSet = new Set();
+  const kelasAktifSet = new Set();
+
+  antrean.forEach(item => {
+    const nisn = String(item.nisn).trim();
+    sudahSet.add(nisn);
+    const dataSiswa = cacheSiswa[nisn];
+    if (dataSiswa && dataSiswa.kelas) {
+      kelasAktifSet.add(dataSiswa.kelas);
+    }
+  });
+
+  const kelasAktif = Array.from(kelasAktifSet).sort();
+  if (kelasAktif.length === 0) {
+    return { kegiatan, kelasAktif: [], belumList: [] };
+  }
+
+  // Ambil hanya siswa dari kelas yang baru absen tersebut dan belum ada di antrean
+  const belumList = Object.values(cacheSiswa)
+    .filter(s => s && s.nisn && kelasAktifSet.has(s.kelas) && !sudahSet.has(String(s.nisn).trim()))
+    .sort((a, b) => {
+      if (a.kelas !== b.kelas) return String(a.kelas).localeCompare(String(b.kelas));
+      return String(a.nama || "").localeCompare(String(b.nama || ""));
+    });
+
+  return { kegiatan, kelasAktif, belumList };
+}
+
+function updateTampilanBelumAbsen() {
+  const btn = document.getElementById("btnFloatingBelum");
+  if (!btn) return;
+  const { belumList } = hitungSiswaBelumAbsen();
+  btn.textContent = `Belum (${belumList.length})`;
+}
+
+function bukaModalBelumAbsen() {
+  const modal = document.getElementById("modalBelumAbsen");
+  const labelKeg = document.getElementById("belumAbsenKegiatan");
+  const isi = document.getElementById("isiDaftarBelumAbsen");
+  if (!modal || !labelKeg || !isi) return;
+
+  const { kegiatan, kelasAktif, belumList } = hitungSiswaBelumAbsen();
+  labelKeg.textContent = kegiatan;
+
+  if (Object.keys(cacheSiswa).length === 0) {
+    isi.innerHTML = '<p style="color:#666; font-size:13px;">Data master siswa sedang dimuat, silakan tunggu sebentar...</p>';
+  } else if (kelasAktif.length === 0) {
+    isi.innerHTML = '<p style="color:#666; font-size:13px;">Belum ada siswa yang absen pada kegiatan ini, jadi belum ada kelas yang terdeteksi.</p>';
+  } else if (belumList.length === 0) {
+    isi.innerHTML = `<p style="color:#155724; font-weight:bold; font-size:14px;">Semua siswa di kelas <strong>${kelasAktif.join(", ")}</strong> sudah absen! 🎉</p>`;
+  } else {
+    let html = `<p style="font-size:12px; color:#555; margin-top:0;">Kelas terdeteksi: <strong>${kelasAktif.join(", ")}</strong> (${belumList.length} siswa belum absen)</p>`;
+    html += '<table><thead><tr><th>No</th><th>Nama Siswa</th><th>Kelas</th></tr></thead><tbody>';
+    belumList.forEach((s, idx) => {
+      html += `<tr><td>${idx + 1}</td><td><strong>${s.nama || "-"}</strong><br><small style="color:#777;">${s.nisn}</small></td><td>${s.kelas || "-"}</td></tr>`;
+    });
+    html += '</tbody></table>';
+    isi.innerHTML = html;
+  }
+
+  modal.style.display = "block";
+}
+
+function tutupModalBelumAbsen() {
+  const modal = document.getElementById("modalBelumAbsen");
+  if (modal) modal.style.display = "none";
+}
+
+// ==========================================
 // ANTREAN LOKAL (LOCALSTORAGE) & TOMBOL KIRIM (X)
 // ==========================================
 function ambilAntrean() {
@@ -130,6 +211,7 @@ function ambilAntrean() {
 function simpanAntrean(list) {
   localStorage.setItem(STORAGE_KEY_ANTREAN, JSON.stringify(list));
   updateTampilanFloating();
+  updateTampilanBelumAbsen();
 }
 
 function tanggalHariIni() {
@@ -537,6 +619,7 @@ function bukaModal() {
         opt.innerHTML = kelas;
         selectKelas.appendChild(opt);
       });
+      updateTampilanBelumAbsen();
     })
     .catch(() => {
       selectKelas.innerHTML = '<option value="">Gagal memuat kelas</option>';
@@ -670,6 +753,7 @@ function simpanAbsenGrid() {
 // ==========================================
 window.addEventListener("load", function() {
   updateTampilanFloating();
+  updateTampilanBelumAbsen();
   startCamera();
   muatCacheSiswa();
 });
