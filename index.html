@@ -119,6 +119,82 @@
     }
     .footer-custom p { margin: 2px 0; }
 
+    /* POP-UP HASIL SCAN (FOTO + NAMA + KELAS) */
+    .popup-overlay {
+      display: none;
+      position: fixed;
+      z-index: 2000;
+      left: 0; top: 0;
+      width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.65);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .popup-overlay.show {
+      display: flex;
+    }
+    .popup-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 310px;
+      border-radius: 16px;
+      padding: 20px 16px;
+      text-align: center;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.3);
+      border-top: 6px solid #34a853;
+    }
+    .popup-card.gagal {
+      border-top-color: #d93025;
+    }
+    .popup-foto-wrap {
+      width: 116px;
+      height: 150px;
+      margin: 0 auto 12px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 3px solid #e0e0e0;
+      background: #dcdcdc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .popup-foto-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .popup-no-foto {
+      color: #666;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .popup-nama {
+      font-size: 17px;
+      font-weight: bold;
+      color: #202124;
+      margin: 4px 0;
+    }
+    .popup-kelas {
+      font-size: 14px;
+      font-weight: bold;
+      color: #1967d2;
+      margin-bottom: 10px;
+    }
+    .popup-status {
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: bold;
+      background: #d4edda;
+      color: #155724;
+    }
+    .popup-card.gagal .popup-status {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
     /* MODAL TABEL GRID MANUAL */
     .modal {
       display: none;
@@ -223,6 +299,18 @@
     <div id="result"></div>
     <button type="button" id="btnManual" onclick="bukaModal()">INPUT MANUAL (Tabel Grid Kelas)</button>
 
+    <!-- POP-UP HASIL SCAN -->
+    <div id="popupScan" class="popup-overlay">
+      <div id="popupCard" class="popup-card">
+        <div class="popup-foto-wrap" id="popupFotoWrap">
+          <span class="popup-no-foto">NO FOTO</span>
+        </div>
+        <div class="popup-nama" id="popupNama">-</div>
+        <div class="popup-kelas" id="popupKelas">-</div>
+        <div class="popup-status" id="popupStatus">-</div>
+      </div>
+    </div>
+
     <!-- MODAL INPUT MANUAL (TABEL GRID) -->
     <div id="modalManual" class="modal">
       <div class="modal-content modal-grid-content">
@@ -282,6 +370,9 @@
   <script>
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwuT9M10_LdHxmJ_3sxKy719NGw2cWW-7mwIm5ewZWtug-v1e2AyackI_vrUX0zfuJt9A/exec";
 
+    // Cache daftar siswa agar nama & kelas langsung muncul di pop-up
+    let cacheSiswa = {};
+
     // Helper kirim perintah ke Code.gs (pengganti google.script.run)
     async function panggilServer(payload) {
       const res = await fetch(WEB_APP_URL, {
@@ -290,6 +381,64 @@
         body: JSON.stringify(payload)
       });
       return res.json();
+    }
+
+    function muatCacheSiswa() {
+      panggilServer({ action: "getDaftarSiswa" })
+        .then(res => {
+          const list = res.data || [];
+          cacheSiswa = {};
+          list.forEach(s => {
+            if (s.nisn) {
+              cacheSiswa[String(s.nisn).trim()] = s;
+            }
+          });
+        })
+        .catch(() => {});
+    }
+
+    function tampilkanPopupScan(nisn, pesan, isBerhasil) {
+      const overlay = document.getElementById('popupScan');
+      const card = document.getElementById('popupCard');
+      const fotoWrap = document.getElementById('popupFotoWrap');
+      const namaEl = document.getElementById('popupNama');
+      const kelasEl = document.getElementById('popupKelas');
+      const statusEl = document.getElementById('popupStatus');
+
+      const nisnBersih = String(nisn).trim();
+      const dataSiswa = cacheSiswa[nisnBersih];
+
+      namaEl.textContent = dataSiswa && dataSiswa.nama ? dataSiswa.nama : ("NISN: " + nisnBersih);
+      kelasEl.textContent = dataSiswa && dataSiswa.kelas ? dataSiswa.kelas : "";
+      statusEl.textContent = pesan;
+
+      if (isBerhasil) {
+        card.classList.remove('gagal');
+      } else {
+        card.classList.add('gagal');
+      }
+
+      // Muat foto dari folder foto/ GitHub (coba .jpg dulu, lalu .png, lalu NO FOTO)
+      fotoWrap.innerHTML = "";
+      const img = document.createElement('img');
+      img.src = "foto/" + nisnBersih + ".jpg";
+      img.alt = "Foto " + nisnBersih;
+      let triedPng = false;
+      img.onerror = function() {
+        if (!triedPng) {
+          triedPng = true;
+          img.src = "foto/" + nisnBersih + ".png";
+        } else {
+          fotoWrap.innerHTML = '<span class="popup-no-foto">NO FOTO</span>';
+        }
+      };
+      fotoWrap.appendChild(img);
+
+      overlay.classList.add('show');
+    }
+
+    function tutupPopupScan() {
+      document.getElementById('popupScan').classList.remove('show');
     }
 
     // Hapus HANYA teks "Select Camera (...)" tanpa memicu infinite loop
@@ -344,9 +493,10 @@
       })
       .then(res => {
         const response = res.message || "Selesai";
+        const isBerhasil = response.includes("BERHASIL");
         statusDiv.innerHTML = response;
 
-        if (response.includes("BERHASIL")) {
+        if (isBerhasil) {
           statusDiv.style.background = "#d4edda";
           statusDiv.style.color = "#155724";
           const audioBerhasil = document.getElementById('audioBerhasil');
@@ -357,14 +507,19 @@
           const audioGagal = document.getElementById('audioGagal');
           if (audioGagal) audioGagal.play().catch(() => {});
         }
+
+        // Tampilkan pop-up dengan foto, nama, kelas, dan status
+        tampilkanPopupScan(decodedText, response, isBerhasil);
       })
       .catch(err => {
         statusDiv.innerHTML = "ERROR: " + err.message;
         statusDiv.style.background = "#f8d7da";
         statusDiv.style.color = "#721c24";
+        tampilkanPopupScan(decodedText, "ERROR: " + err.message, false);
       })
       .finally(() => {
         setTimeout(() => {
+          tutupPopupScan();
           isProcessingScan = false;
           if (scanner) {
             try { scanner.resume(); } catch (e) {}
@@ -398,6 +553,9 @@
       panggilServer({ action: "getDaftarSiswa" })
         .then(res => {
           const response = res.data || [];
+          response.forEach(s => {
+            if (s.nisn) cacheSiswa[String(s.nisn).trim()] = s;
+          });
           selectKelas.innerHTML = '<option value="">-- Pilih Kelas --</option>';
 
           const daftarKelas = [...new Set(response.map(s => s.kelas))];
@@ -567,6 +725,7 @@
 
     window.addEventListener('load', function() {
       startCamera();
+      muatCacheSiswa();
     });
   </script>
 </body>
