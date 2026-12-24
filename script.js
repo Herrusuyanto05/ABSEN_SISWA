@@ -1,3 +1,55 @@
+// ==========================================
+// LAYAR KUNCI PIN (KODE DISAMARKAN)
+// ==========================================
+(function() {
+  const KUNCI_SIMPAN = "absen_unlocked_v1";
+  const _d = [79, 90, 102, 55, 60, 56, 55, 64, 55, 49];
+
+  if (localStorage.getItem(KUNCI_SIMPAN) === "1") return;
+
+  function _cek(input) {
+    const asli = _d.map(c => String.fromCharCode(c - 7)).join("");
+    return input === asli;
+  }
+
+  document.addEventListener("DOMContentLoaded", function() {
+    const overlay = document.createElement("div");
+    overlay.id = "lockScreen";
+    overlay.style.cssText = "position:fixed;inset:0;z-index:99999;background:#29b6f6;display:flex;align-items:center;justify-content:center;padding:16px;";
+
+    overlay.innerHTML = `
+      <div style="background:#8cff66;border:4px solid #ffd700;border-radius:14px;padding:24px 18px;width:100%;max-width:340px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,0.3);font-family:Arial,sans-serif;">
+        <h3 style="margin:0 0 8px;color:#000;font-weight:900;">🔒 AKSES TERKUNCI</h3>
+        <p style="margin:0 0 14px;font-size:13px;color:#000;font-weight:bold;">Masukkan kode akses untuk membuka Absensi Digital</p>
+        <input type="password" id="inputKodeAkses" placeholder="Masukkan kode..." style="width:100%;padding:12px;font-size:16px;border:3px solid #ffd700;border-radius:8px;text-align:center;margin-bottom:10px;box-sizing:border-box;">
+        <button type="button" id="btnBukaKunci" style="width:100%;padding:12px;background:#1b5e20;color:#fff;border:3px solid #ffd700;border-radius:8px;font-size:15px;font-weight:bold;cursor:pointer;">BUKA</button>
+        <p id="pesanErrorKunci" style="margin:10px 0 0;font-size:13px;color:#d50000;font-weight:bold;display:none;">Kode salah! Coba lagi.</p>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+
+    const inputEl = document.getElementById("inputKodeAkses");
+    const btnEl = document.getElementById("btnBukaKunci");
+    const errEl = document.getElementById("pesanErrorKunci");
+
+    function prosesBuka() {
+      if (_cek(inputEl.value.trim())) {
+        localStorage.setItem(KUNCI_SIMPAN, "1");
+        overlay.remove();
+      } else {
+        errEl.style.display = "block";
+        inputEl.value = "";
+        inputEl.focus();
+      }
+    }
+
+    btnEl.addEventListener("click", prosesBuka);
+    inputEl.addEventListener("keypress", function(e) {
+      if (e.key === "Enter") prosesBuka();
+    });
+  });
+})();
+
 const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwuT9M10_LdHxmJ_3sxKy719NGw2cWW-7mwIm5ewZWtug-v1e2AyackI_vrUX0zfuJt9A/exec";
 
 const STORAGE_KEY_ANTREAN = "absen_digital_antrean_v1";
@@ -127,7 +179,6 @@ function hitungSiswaBelumAbsen() {
     item => item.kegiatan === kegiatan && item.tanggal === tgl
   );
 
-  // Kumpulkan NISN yang sudah absen & kelas yang terdeteksi baru absen
   const sudahSet = new Set();
   const kelasAktifSet = new Set();
 
@@ -145,7 +196,6 @@ function hitungSiswaBelumAbsen() {
     return { kegiatan, kelasAktif: [], belumList: [] };
   }
 
-  // Ambil hanya siswa dari kelas yang baru absen tersebut dan belum ada di antrean
   const belumList = Object.values(cacheSiswa)
     .filter(s => s && s.nisn && kelasAktifSet.has(s.kelas) && !sudahSet.has(String(s.nisn).trim()))
     .sort((a, b) => {
