@@ -1,6 +1,7 @@
 const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwuT9M10_LdHxmJ_3sxKy719NGw2cWW-7mwIm5ewZWtug-v1e2AyackI_vrUX0zfuJt9A/exec";
 
 const STORAGE_KEY_ANTREAN = "absen_digital_antrean_v1";
+const STORAGE_KEY_HITUNG_SCAN = "absen_digital_hitung_scan_v1";
 const DURASI_TIMER_DETIK = 10 * 60; // 10 menit
 
 let cacheSiswa = {};
@@ -35,6 +36,27 @@ function muatCacheSiswa() {
       });
     })
     .catch(() => {});
+}
+
+// ==========================================
+// PENGHITUNG SCAN DUPLIKAT (LELUCON)
+// ==========================================
+function ambilDataHitungScan() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_HITUNG_SCAN);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function tambahHitungScan(nisn, kegiatan) {
+  const data = ambilDataHitungScan();
+  const key = `${tanggalHariIni()}|${kegiatan}|${String(nisn).trim()}`;
+  const jumlahBaru = (data[key] || 1) + 1;
+  data[key] = jumlahBaru;
+  localStorage.setItem(STORAGE_KEY_HITUNG_SCAN, JSON.stringify(data));
+  return jumlahBaru;
 }
 
 // ==========================================
@@ -165,8 +187,8 @@ async function kirimSemuaAntrean(isOtomatis = false) {
     hentikanTimer();
     if (!isOtomatis && statusDiv) {
       statusDiv.innerHTML = "Tidak ada antrean yang perlu dikirim.";
-      statusDiv.style.background = "#eef3fc";
-      statusDiv.style.color = "#1967d2";
+      statusDiv.style.background = "#eaffdc";
+      statusDiv.style.color = "#000000";
     }
     return;
   }
@@ -336,7 +358,6 @@ function pasangListenerTombolKamera() {
   if (btnStart && !btnStart.dataset.timerBound) {
     btnStart.dataset.timerBound = "1";
     btnStart.addEventListener("click", () => {
-      // Saat kamera dibuka kembali, timer reset & berhenti
       hentikanTimer();
     });
   }
@@ -344,7 +365,6 @@ function pasangListenerTombolKamera() {
   if (btnStop && !btnStop.dataset.timerBound) {
     btnStop.dataset.timerBound = "1";
     btnStop.addEventListener("click", () => {
-      // Saat Stop Scanning diklik, mulai hitung mundur 10 menit
       mulaiTimer10Menit();
     });
   }
@@ -362,7 +382,6 @@ function onScanSuccess(decodedText) {
     try { scanner.pause(); } catch (e) {}
   }
 
-  // Pastikan timer berhenti selama masih aktif scanning
   hentikanTimer();
 
   const kegiatan = document.getElementById("kegiatan").value;
@@ -372,15 +391,28 @@ function onScanSuccess(decodedText) {
   const namaBicara = dataSiswa && dataSiswa.nama ? formatNamaBicara(dataSiswa.nama) : "";
 
   if (cekSudahDiAntrean(nisnBersih, kegiatan)) {
-    const pesan = `SUDAH ABSEN (Di Antrean) - ${kegiatan}`;
-    statusDiv.innerHTML = pesan;
+    const ke = tambahHitungScan(nisnBersih, kegiatan);
+    let pesanLayar = `SUDAH ABSEN (${ke}x) - ${kegiatan}`;
+    let teksSuara = "";
+
+    if (ke === 3) {
+      pesanLayar = `WOI! Sudah Absen ${ke}x - ${kegiatan}`;
+      teksSuara = namaBicara ? `Woi, ${namaBicara}, kamu sudah absen` : "Woi, kamu sudah absen";
+    } else if (ke >= 4) {
+      pesanLayar = `STOP! Berhenti (${ke}x) - ${kegiatan}`;
+      teksSuara = namaBicara ? `Stop, berhenti ${namaBicara}, kamu sudah absen` : "Stop, berhenti, kamu sudah absen";
+    } else {
+      teksSuara = namaBicara ? `Sudah Absen ${namaBicara}` : "Sudah Absen";
+    }
+
+    statusDiv.innerHTML = pesanLayar;
     statusDiv.style.background = "#f8d7da";
     statusDiv.style.color = "#721c24";
-    ucapkanTeks(namaBicara ? `Sudah Absen ${namaBicara}` : "Sudah Absen");
-    tampilkanPopupScan(nisnBersih, pesan, false);
+    ucapkanTeks(teksSuara);
+    tampilkanPopupScan(nisnBersih, pesanLayar, false);
   } else {
     tambahKeAntrean(nisnBersih, kegiatan, "HADIR");
-    const pesan = `TERSIRMPAN LOKAL - ${kegiatan}`.replace("TERSIRMPAN", "TERSIMPAN");
+    const pesan = `TERSIMPAN LOKAL - ${kegiatan}`;
     statusDiv.innerHTML = pesan;
     statusDiv.style.background = "#d4edda";
     statusDiv.style.color = "#155724";
@@ -395,8 +427,8 @@ function onScanSuccess(decodedText) {
       try { scanner.resume(); } catch (e) {}
     }
     statusDiv.innerHTML = "Siap scan berikutnya...";
-    statusDiv.style.background = "#eef3fc";
-    statusDiv.style.color = "#1967d2";
+    statusDiv.style.background = "#eaffdc";
+    statusDiv.style.color = "#000000";
   }, 2500);
 }
 
