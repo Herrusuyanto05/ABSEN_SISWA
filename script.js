@@ -413,6 +413,7 @@ async function kirimSemuaAntrean(isOtomatis = false) {
     }
 
     simpanAntrean([]);
+    localStorage.removeItem(STORAGE_KEY_HITUNG_SCAN); // Reset hitungan scan duplikat setelah berhasil kirim
     hentikanTimer();
 
     if (statusDiv) {
