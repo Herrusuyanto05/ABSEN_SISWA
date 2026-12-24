@@ -395,12 +395,21 @@ function onScanSuccess(decodedText) {
     let pesanLayar = `SUDAH ABSEN (${ke}x) - ${kegiatan}`;
     let teksSuara = "";
 
-    if (ke === 3) {
+    if (ke === 3 || ke === 4) {
       pesanLayar = `WOI! Sudah Absen ${ke}x - ${kegiatan}`;
-      teksSuara = namaBicara ? `Woi, ${namaBicara}, kamu sudah absen` : "Woi, kamu sudah absen";
-    } else if (ke >= 4) {
-      pesanLayar = `STOP! Berhenti (${ke}x) - ${kegiatan}`;
-      teksSuara = namaBicara ? `Stop, berhenti ${namaBicara}, kamu sudah absen` : "Stop, berhenti, kamu sudah absen";
+      teksSuara = namaBicara
+        ? `Woi, ${namaBicara}, kamu sudah absen ${ke} kali`
+        : `Woi, kamu sudah absen ${ke} kali`;
+    } else if (ke >= 5 && ke <= 7) {
+      pesanLayar = `STOP! Sudah Absen ${ke}x - ${kegiatan}`;
+      teksSuara = namaBicara
+        ? `Stop, berhenti ${namaBicara}, kamu sudah absen ${ke} kali`
+        : `Stop, berhenti, kamu sudah absen ${ke} kali`;
+    } else if (ke >= 8) {
+      pesanLayar = `BERHENTI! Jangan main-mainin absen (${ke}x)`;
+      teksSuara = namaBicara
+        ? `Berhenti, jangan main mainin absennya ${namaBicara}`
+        : "Berhenti, jangan main mainin absennya";
     } else {
       teksSuara = namaBicara ? `Sudah Absen ${namaBicara}` : "Sudah Absen";
     }
