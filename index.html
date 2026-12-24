@@ -51,25 +51,27 @@
     .fx-fire-bg {
       position: absolute !important;
       left: 0 !important;
-      bottom: 0 !important;
+      top: 0 !important;
       width: 100% !important;
-      height: 24% !important;
-      background: linear-gradient(to top, rgba(255, 23, 68, 0.85), rgba(255, 145, 0, 0.5), transparent) !important;
-      animation: kedipApiLoop 0.35s infinite alternate !important;
+      height: 100% !important;
+      background: radial-gradient(circle at center, rgba(255, 145, 0, 0.12), rgba(255, 23, 68, 0.35)) !important;
+      animation: kedipApiLoop 0.8s ease-in-out infinite alternate !important;
     }
     .fx-fire-emoji {
       position: absolute !important;
-      bottom: -10px !important;
-      font-size: 46px !important;
-      animation: naikApiLoop 1.3s ease-in infinite !important;
+      font-size: 44px !important;
+      filter: drop-shadow(0 0 8px rgba(255, 87, 34, 0.9)) !important;
+      animation: apiNgambangKedip ease-in-out infinite !important;
     }
     @keyframes kedipApiLoop {
-      from { opacity: 0.65; }
-      to { opacity: 1; }
+      from { opacity: 0.3; }
+      to { opacity: 0.9; }
     }
-    @keyframes naikApiLoop {
-      0% { transform: translateY(15px) scale(0.85); opacity: 1; }
-      100% { transform: translateY(-200px) scale(1.35); opacity: 0; }
+    @keyframes apiNgambangKedip {
+      0% { transform: translateY(0px) scale(0.7); opacity: 0; }
+      35% { transform: translateY(-16px) scale(1.2); opacity: 1; }
+      65% { transform: translateY(-8px) scale(1.0); opacity: 0.85; }
+      100% { transform: translateY(-28px) scale(0.75); opacity: 0; }
     }
   </style>
 </head>
