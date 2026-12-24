@@ -82,7 +82,7 @@
 
     <div class="menu-box">
       <label for="kegiatan">Pilih Kegiatan:</label>
-      <select id="kegiatan">
+      <select id="kegiatan" onchange="updateTampilanBelumAbsen()">
         <option value="PIKET HARIAN">PIKET HARIAN</option>
         <option value="LITERASI">LITERASI</option>
         <option value="GERTAZ">GERTAZ</option>
@@ -156,13 +156,29 @@
       </div>
     </div>
 
+    <!-- MODAL DAFTAR BELUM ABSEN -->
+    <div id="modalBelumAbsen" class="modal">
+      <div class="modal-content">
+        <span class="close" onclick="tutupModalBelumAbsen()">&times;</span>
+        <h3>Belum Absen (<span id="belumAbsenKegiatan">-</span>)</h3>
+        <div id="isiDaftarBelumAbsen" style="max-height: 380px; overflow-y: auto; margin-top: 10px;">
+          <p style="color:#666; font-size:13px;">Belum ada kelas yang terdeteksi absen pada kegiatan ini.</p>
+        </div>
+      </div>
+    </div>
+
     <div class="footer-custom">
       <p>©HERRU SUYANTO, S.Pd.</p>
       <p>ABSEN DIGITAL MODERN 2026</p>
     </div>
   </div>
 
-  <!-- TOMBOL MENGAMBANG KIRIM (X) -->
+  <!-- TOMBOL MENGAMBANG KIRI: BELUM ABSEN -->
+  <div class="floating-belum">
+    <button type="button" id="btnFloatingBelum" class="btn-floating-belum" onclick="bukaModalBelumAbsen()">Belum (0)</button>
+  </div>
+
+  <!-- TOMBOL MENGAMBANG KANAN: KIRIM (X) -->
   <div class="floating-sync">
     <span id="syncTimer" class="sync-timer">Auto kirim: 10:00</span>
     <button type="button" id="btnFloatingKirim" class="btn-floating-kirim" onclick="kirimSemuaAntrean(false)">Kirim (0)</button>
