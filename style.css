@@ -179,11 +179,14 @@ h2 {
   align-items: center;
   justify-content: center;
   padding: 16px;
+  overflow: hidden;
 }
 .popup-overlay.show {
   display: flex;
 }
 .popup-card {
+  position: relative;
+  z-index: 2010;
   background: #ffffff;
   width: 100%;
   max-width: 310px;
@@ -195,6 +198,9 @@ h2 {
 }
 .popup-card.gagal {
   border-top-color: #d93025;
+}
+.popup-card.shake {
+  animation: getarBoom 0.45s ease-in-out 2;
 }
 .popup-foto-wrap {
   width: 116px;
@@ -242,6 +248,88 @@ h2 {
 .popup-card.gagal .popup-status {
   background: #f8d7da;
   color: #721c24;
+}
+
+/* ==========================================
+   EFEK ANIMASI: PETASAN, BOOM, & API KEBAKARAN
+   ========================================== */
+.fx-layer {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2050;
+  overflow: hidden;
+}
+
+/* 1. Petasan / Konfeti Ulang Tahun */
+.fx-confetti {
+  position: absolute;
+  font-size: 26px;
+  animation: jatuhPetasan 1.8s ease-out forwards;
+}
+@keyframes jatuhPetasan {
+  0% {
+    transform: translate(-50%, -50%) scale(0.4) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.2) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+/* 2. Ledakan BOOM (2x - 7x) */
+.fx-boom {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  font-size: 56px;
+  font-weight: 900;
+  color: #ff1744;
+  text-shadow: 0 0 12px #ffd700, 3px 3px 0 #000;
+  transform: translate(-50%, -50%) scale(0.2);
+  animation: ledakBoom 0.9s cubic-bezier(0.17, 0.89, 0.32, 1.49) forwards;
+}
+@keyframes ledakBoom {
+  0% { transform: translate(-50%, -50%) scale(0.2) rotate(-15deg); opacity: 0; }
+  30% { transform: translate(-50%, -50%) scale(1.35) rotate(8deg); opacity: 1; }
+  70% { transform: translate(-50%, -50%) scale(1.1) rotate(-4deg); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.6) rotate(0deg); opacity: 0; }
+}
+@keyframes getarBoom {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px) rotate(-2deg); }
+  40% { transform: translateX(8px) rotate(2deg); }
+  60% { transform: translateX(-6px) rotate(-1deg); }
+  80% { transform: translateX(6px) rotate(1deg); }
+}
+
+/* 3. Api Kebakaran (8x dst) */
+.fx-fire-bg {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 45%;
+  background: linear-gradient(to top, rgba(255, 23, 68, 0.85), rgba(255, 145, 0, 0.55), transparent);
+  animation: kedipApi 0.35s infinite alternate;
+}
+.fx-fire-emoji {
+  position: absolute;
+  bottom: -10px;
+  font-size: 48px;
+  animation: naikApi 1.2s ease-out forwards;
+}
+@keyframes kedipApi {
+  from { opacity: 0.7; }
+  to { opacity: 1; }
+}
+@keyframes naikApi {
+  0% { transform: translateY(20px) scale(0.8); opacity: 1; }
+  100% { transform: translateY(-220px) scale(1.4); opacity: 0; }
 }
 
 /* MODAL TABEL GRID MANUAL */
