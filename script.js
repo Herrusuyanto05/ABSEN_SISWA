@@ -54,6 +54,7 @@ const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwuT9M10_LdHxmJ_3sx
 
 const STORAGE_KEY_ANTREAN = "absen_digital_antrean_v1";
 const STORAGE_KEY_HITUNG_SCAN = "absen_digital_hitung_scan_v1";
+const STORAGE_KEY_MASTER_SISWA = "absen_digital_master_siswa_v1";
 const DURASI_TIMER_DETIK = 10 * 60; // 10 menit
 
 let cacheSiswa = {};
@@ -77,19 +78,56 @@ async function panggilServer(payload) {
   return res.json();
 }
 
+function simpanMasterLokal(dataObj) {
+  try {
+    localStorage.setItem(STORAGE_KEY_MASTER_SISWA, JSON.stringify(dataObj));
+  } catch (e) {}
+}
+
+function muatMasterDariLokal() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_MASTER_SISWA);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        cacheSiswa = parsed;
+      }
+    }
+  } catch (e) {
+    cacheSiswa = {};
+  }
+}
+
 function muatCacheSiswa() {
+  // 1. Langsung muat cadangan dari HP agar langsung siap dipakai walau offline
+  muatMasterDariLokal();
+  updateTampilanBelumAbsen();
+
+  // 2. Cek ke server di belakang layar; kalau ada data baru/berubah, otomatis perbarui localStorage
   panggilServer({ action: "getDaftarSiswa" })
     .then(res => {
       const list = res.data || [];
-      cacheSiswa = {};
+      if (list.length === 0) return;
+
+      let adaPerubahan = false;
       list.forEach(s => {
-        if (s.nisn) {
-          cacheSiswa[String(s.nisn).trim()] = s;
+        if (!s.nisn) return;
+        const nisn = String(s.nisn).trim();
+        const lama = cacheSiswa[nisn];
+        if (!lama || lama.nama !== s.nama || lama.kelas !== s.kelas) {
+          cacheSiswa[nisn] = s;
+          adaPerubahan = true;
         }
       });
+
+      if (adaPerubahan || !localStorage.getItem(STORAGE_KEY_MASTER_SISWA)) {
+        simpanMasterLokal(cacheSiswa);
+      }
       updateTampilanBelumAbsen();
     })
-    .catch(() => {});
+    .catch(() => {
+      // Kalau offline / gagal konek, tetap aman memakai data cadangan di localStorage
+    });
 }
 
 // ==========================================
@@ -223,7 +261,7 @@ function bukaModalBelumAbsen() {
   labelKeg.textContent = kegiatan;
 
   if (Object.keys(cacheSiswa).length === 0) {
-    isi.innerHTML = '<p style="color:#666; font-size:13px;">Data master siswa sedang dimuat, silakan tunggu sebentar...</p>';
+    isi.innerHTML = '<p style="color:#666; font-size:13px;">Data master siswa belum tersedia di HP. Silakan sambungkan ke internet sekali untuk mengunduh daftar siswa.</p>';
   } else if (kelasAktif.length === 0) {
     isi.innerHTML = '<p style="color:#666; font-size:13px;">Belum ada siswa yang absen pada kegiatan ini, jadi belum ada kelas yang terdeteksi.</p>';
   } else if (belumList.length === 0) {
@@ -647,33 +685,54 @@ function startCamera() {
 // ==========================================
 // LOGIKA TABEL GRID MANUAL
 // ==========================================
+function isiDropdownKelas(selectKelas) {
+  selectKelas.innerHTML = '<option value="">-- Pilih Kelas --</option>';
+  const daftarKelas = [...new Set(Object.values(cacheSiswa).map(s => s.kelas))];
+  daftarKelas.sort().forEach(kelas => {
+    if (!kelas) return;
+    let opt = document.createElement("option");
+    opt.value = kelas;
+    opt.innerHTML = kelas;
+    selectKelas.appendChild(opt);
+  });
+}
+
 function bukaModal() {
   document.getElementById("modalManual").style.display = "block";
   document.getElementById("gridKegiatan").value = document.getElementById("kegiatan").value;
 
   const selectKelas = document.getElementById("gridKelas");
-  selectKelas.innerHTML = '<option value="">Memuat daftar kelas...</option>';
+  if (Object.keys(cacheSiswa).length > 0) {
+    isiDropdownKelas(selectKelas);
+  } else {
+    selectKelas.innerHTML = '<option value="">Memuat daftar kelas...</option>';
+  }
 
   panggilServer({ action: "getDaftarSiswa" })
     .then(res => {
       const response = res.data || [];
+      let adaPerubahan = false;
       response.forEach(s => {
-        if (s.nisn) cacheSiswa[String(s.nisn).trim()] = s;
+        if (!s.nisn) return;
+        const nisn = String(s.nisn).trim();
+        const lama = cacheSiswa[nisn];
+        if (!lama || lama.nama !== s.nama || lama.kelas !== s.kelas) {
+          cacheSiswa[nisn] = s;
+          adaPerubahan = true;
+        }
       });
-      selectKelas.innerHTML = '<option value="">-- Pilih Kelas --</option>';
-
-      const daftarKelas = [...new Set(response.map(s => s.kelas))];
-      daftarKelas.sort().forEach(kelas => {
-        if (!kelas) return;
-        let opt = document.createElement("option");
-        opt.value = kelas;
-        opt.innerHTML = kelas;
-        selectKelas.appendChild(opt);
-      });
+      if (adaPerubahan) {
+        simpanMasterLokal(cacheSiswa);
+      }
+      if (selectKelas.value === "") {
+        isiDropdownKelas(selectKelas);
+      }
       updateTampilanBelumAbsen();
     })
     .catch(() => {
-      selectKelas.innerHTML = '<option value="">Gagal memuat kelas</option>';
+      if (Object.keys(cacheSiswa).length === 0) {
+        selectKelas.innerHTML = '<option value="">Gagal memuat kelas</option>';
+      }
     });
 }
 
@@ -712,55 +771,72 @@ function muatTabelGridSiswa() {
         return;
       }
 
-      tbody.innerHTML = "";
-      btnSimpan.style.display = "block";
+      renderBarisGridSiswa(siswaList, kegiatan, tbody, btnSimpan);
+    })
+    .catch(() => {
+      // Fallback offline: pakai data master lokal di HP agar tetap bisa absen manual
+      const lokalList = Object.values(cacheSiswa)
+        .filter(s => s.kelas === kelas)
+        .sort((a, b) => String(a.nama || "").localeCompare(String(b.nama || "")))
+        .map(s => ({ nisn: s.nisn, nama: s.nama, sudahAbsen: false, statusTerkunci: "" }));
 
-      siswaList.forEach((siswa, index) => {
-        let tr = document.createElement("tr");
-
-        let tdNo = document.createElement("td");
-        tdNo.innerHTML = index + 1;
-        tr.appendChild(tdNo);
-
-        let tdNama = document.createElement("td");
-        tdNama.innerHTML = "<strong>" + siswa.nama + "</strong><br><small style='color:#777;'>NISN: " + siswa.nisn + "</small>";
-        tr.appendChild(tdNama);
-
-        let tdStatus = document.createElement("td");
-        const sudahAntre = cekSudahDiAntrean(siswa.nisn, kegiatan);
-
-        if (siswa.sudahAbsen || sudahAntre) {
-          tr.classList.add("row-sudah-absen");
-          const labelStatus = siswa.sudahAbsen ? siswa.statusTerkunci : "Di Antrean";
-          tdStatus.innerHTML =
-            '<span style="color: #28a745; font-weight: bold;">Sudah Absen (' + labelStatus + ')</span>' +
-            '<input type="hidden" class="nisn-input" value="' + siswa.nisn + '">' +
-            '<input type="hidden" class="status-input" value="' + labelStatus + '">';
-        } else {
-          let divOptions = document.createElement("div");
-          divOptions.className = "status-options";
-
-          const statusList = ["HADIR", "SAKIT", "IZIN", "HAID", "ALPA", "TERLAMBAT", "TIDAK SHALAT"];
-          statusList.forEach(st => {
-            let label = document.createElement("label");
-            let radio = document.createElement("input");
-            radio.type = "radio";
-            radio.name = "status_" + siswa.nisn;
-            radio.value = st;
-
-            label.appendChild(radio);
-            label.append(st.charAt(0) + st.slice(1).toLowerCase());
-            divOptions.appendChild(label);
-          });
-
-          tdStatus.innerHTML = '<input type="hidden" class="nisn-input" value="' + siswa.nisn + '">';
-          tdStatus.appendChild(divOptions);
-        }
-
-        tr.appendChild(tdStatus);
-        tbody.appendChild(tr);
-      });
+      if (lokalList.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: red;">Offline & data kelas belum tersimpan di HP.</td></tr>';
+        return;
+      }
+      renderBarisGridSiswa(lokalList, kegiatan, tbody, btnSimpan);
     });
+}
+
+function renderBarisGridSiswa(siswaList, kegiatan, tbody, btnSimpan) {
+  tbody.innerHTML = "";
+  btnSimpan.style.display = "block";
+
+  siswaList.forEach((siswa, index) => {
+    let tr = document.createElement("tr");
+
+    let tdNo = document.createElement("td");
+    tdNo.innerHTML = index + 1;
+    tr.appendChild(tdNo);
+
+    let tdNama = document.createElement("td");
+    tdNama.innerHTML = "<strong>" + siswa.nama + "</strong><br><small style='color:#777;'>NISN: " + siswa.nisn + "</small>";
+    tr.appendChild(tdNama);
+
+    let tdStatus = document.createElement("td");
+    const sudahAntre = cekSudahDiAntrean(siswa.nisn, kegiatan);
+
+    if (siswa.sudahAbsen || sudahAntre) {
+      tr.classList.add("row-sudah-absen");
+      const labelStatus = siswa.sudahAbsen ? siswa.statusTerkunci : "Di Antrean";
+      tdStatus.innerHTML =
+        '<span style="color: #28a745; font-weight: bold;">Sudah Absen (' + labelStatus + ')</span>' +
+        '<input type="hidden" class="nisn-input" value="' + siswa.nisn + '">' +
+        '<input type="hidden" class="status-input" value="' + labelStatus + '">';
+    } else {
+      let divOptions = document.createElement("div");
+      divOptions.className = "status-options";
+
+      const statusList = ["HADIR", "SAKIT", "IZIN", "HAID", "ALPA", "TERLAMBAT", "TIDAK SHALAT"];
+      statusList.forEach(st => {
+        let label = document.createElement("label");
+        let radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = "status_" + siswa.nisn;
+        radio.value = st;
+
+        label.appendChild(radio);
+        label.append(st.charAt(0) + st.slice(1).toLowerCase());
+        divOptions.appendChild(label);
+      });
+
+      tdStatus.innerHTML = '<input type="hidden" class="nisn-input" value="' + siswa.nisn + '">';
+      tdStatus.appendChild(divOptions);
+    }
+
+    tr.appendChild(tdStatus);
+    tbody.appendChild(tr);
+  });
 }
 
 function simpanAbsenGrid() {
