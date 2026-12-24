@@ -418,7 +418,7 @@ function pasangListenerTombolKamera() {
     btnStop.dataset.timerBound = "1";
     btnStop.addEventListener("click", () => {
       kameraAktif = false;
-      bersihkanEfek(); // Hentikan semua animasi saat kamera dimatikan
+      bersihkanEfek();
       mulaiTimer10Menit();
     });
   }
@@ -451,17 +451,17 @@ function onScanSuccess(decodedText) {
     let teksSuara = "";
     let jenisEfek = "boom";
 
-    if (ke >= 2 && ke <= 7) {
-      pesanLayar = `WOI! Sudah Absen ${ke}x - ${kegiatan}`;
-      teksSuara = namaBicara
-        ? `Woi, ${namaBicara}, kamu sudah absen ${ke} kali`
-        : `Woi, kamu sudah absen ${ke} kali`;
-      jenisEfek = "boom";
-    } else if (ke >= 8) {
+    if (ke >= 2 && ke <= 5) {
       pesanLayar = `STOP! Sudah Absen ${ke}x - ${kegiatan}`;
       teksSuara = namaBicara
         ? `Stop, berhenti ${namaBicara}, kamu sudah absen ${ke} kali`
         : `Stop, berhenti, kamu sudah absen ${ke} kali`;
+      jenisEfek = "boom";
+    } else if (ke >= 6) {
+      pesanLayar = `WOI! Sudah Absen ${ke}x - ${kegiatan}`;
+      teksSuara = namaBicara
+        ? `Woi, ${namaBicara}, kamu sudah absen ${ke} kali`
+        : `Woi, kamu sudah absen ${ke} kali`;
       jenisEfek = "api";
     } else {
       teksSuara = namaBicara ? `Sudah Absen ${namaBicara}` : "Sudah Absen";
