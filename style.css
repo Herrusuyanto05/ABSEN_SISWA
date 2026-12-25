@@ -511,15 +511,26 @@ body {
 
 .form-inline {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.form-inline > * {
+  min-width: 0;
+  width: 100%;
+}
+
+.form-inline input,
+.form-inline button {
+  padding: 9px 10px;
+  border-radius: 8px;
+  font-size: 13px;
 }
 
 .form-inline input {
-  padding: 8px 10px;
   border: 1.5px solid #cbd5e1;
-  border-radius: 8px;
-  font-size: 13px;
+  background: #ffffff;
 }
 
 .btn-sm {
