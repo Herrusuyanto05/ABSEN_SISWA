@@ -78,13 +78,13 @@
   </style>
 </head>
 <body>
-    <div class="container">
+  <div class="container">
     <h2 style="line-height: 1.05; margin-bottom: 4px;">
       ABSENSI DIGITAL<br>
       <span style="font-size: 0.72em;">(BARCODE)</span>
     </h2>
     <h2 style="margin-top: 0; margin-bottom: 18px;">PAK HERRU SUYANTO, S.Pd.</h2>
-      
+
     <div class="menu-box">
       <label for="kegiatan">Pilih Kegiatan:</label>
       <select id="kegiatan" onchange="updateTampilanBelumAbsen()">
@@ -99,7 +99,7 @@
 
     <div id="reader"></div>
 
-    <div id="status" style="display: none;">Pilih kegiatan, lalu scan kartu siswa</div>
+    <div id="status">Menunggu hasil scan...</div>
     <div id="result"></div>
     <button type="button" id="btnManual" onclick="bukaModal()">INPUT MANUAL</button>
 
